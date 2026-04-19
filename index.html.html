@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ambvag Motorsports — Hoist Planner</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#0f0f10;--bg1:#18181b;--bg2:#222226;--bg3:#2c2c32;
+  --border:#333338;--border2:#444450;
+  --gold:#c9a84c;--gold-dim:#9a7a34;--gold-bg:#1e1a0f;
+  --text:#e8e8ea;--text2:#9999a6;--text3:#55555f;
+  --red:#e05252;--red-bg:#2a1616;
+  --green:#4caf82;--green-bg:#0f2018;
+  --amber:#e09a30;--amber-bg:#221a0a;
+  --blue:#5b9bd5;--blue-bg:#0e1a28;
+  --purple:#9b7fe8;--purple-bg:#1a1428;
+  --r:8px;--rl:12px;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+body{background:var(--bg0);color:var(--text);font-family:var(--font-sans);min-height:100vh}
+.app{min-height:100vh}
+.topbar{background:var(--bg1);border-bottom:1px solid var(--border);padding:11px 18px;display:flex;align-items:center;justify-content:space-between}
+.logo-row{display:flex;align-items:center;gap:10px}
+.lmark{width:32px;height:32px;background:var(--gold);border-radius:5px;display:flex;align-items:center;justify-content:center}
+.lmark svg{width:17px;height:17px}
+.brand{font-size:14px;font-weight:500;color:var(--text);letter-spacing:.03em}
+.brandsub{font-size:10px;color:var(--text3);margin-top:1px}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.savepill{font-size:10px;color:var(--text3);background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:3px 9px}
+.date-nav{display:flex;align-items:center;gap:6px}
+.date-nav-btn{background:transparent;border:1px solid var(--border2);color:var(--text2);border-radius:var(--r);width:26px;height:26px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center}
+.date-nav-btn:hover{color:var(--text)}
+.date-label{font-size:12px;color:var(--text);font-weight:500;min-width:110px;text-align:center}
+.today-btn{font-size:10px;color:var(--text3);background:transparent;border:1px solid var(--border);border-radius:20px;padding:3px 9px;cursor:pointer}
+.today-btn:hover{color:var(--text2)}
+.tabs{background:var(--bg1);border-bottom:1px solid var(--border);padding:0 18px;display:flex;overflow-x:auto}
+.tab{padding:9px 13px;font-size:10px;cursor:pointer;background:transparent;border:none;color:var(--text3);border-bottom:2px solid transparent;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.tab:hover{color:var(--text2)}.tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.content{padding:16px 18px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stat{background:var(--bg1);border:1px solid var(--border);border-radius:var(--rl);padding:11px 13px}
+.slabel{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.sval{font-size:22px;font-weight:500;color:var(--text)}
+.stat.gold-stat{border-color:var(--gold-dim)}.stat.gold-stat .sval{color:var(--gold)}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hcol{background:var(--bg1);border:1px solid var(--border);border-radius:var(--rl);padding:10px;min-height:240px;transition:border-color .15s,background .15s}
+.hcol.over{border-color:var(--gold);background:var(--gold-bg)}
+.htop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.hname{font-size:10px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.08em}
+.hhrs{font-size:10px;color:var(--text3)}
+.utrack{height:3px;background:var(--bg3);border-radius:2px;margin-bottom:8px}
+.ufill{height:100%;border-radius:2px;transition:width .4s}
+.jcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:8px 10px;margin-bottom:6px;cursor:grab;user-select:none;transition:border-color .15s}
+.jcard:hover{border-color:var(--border2)}.jcard:active{cursor:grabbing}.jcard.dragging{opacity:.3}
+.jcard.hipri{border-left:2px solid var(--gold)}.jcard.waiting{border-left:2px solid var(--purple)}
+.jcard.hipri.waiting{border-left:2px solid var(--gold)}.jcard.carried{border-top:2px solid var(--amber)}
+.jsvc{font-size:11px;font-weight:500;color:var(--text);margin-bottom:1px}
+.jcust{font-size:10px;color:var(--text2);margin-bottom:2px}
+.jmech-lbl{font-size:10px;color:var(--text3);margin-bottom:4px}
+.jmeta{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:5px}
+.pill{font-size:9px;padding:2px 6px;border-radius:20px;font-weight:500}
+.pg{background:var(--bg3);color:var(--text3)}.pgo{background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold-dim)}
+.pbl{background:var(--blue-bg);color:var(--blue)}.pgr{background:var(--green-bg);color:var(--green)}
+.ppu{background:var(--purple-bg);color:var(--purple)}.pam{background:var(--amber-bg);color:var(--amber)}
+.jbtns{display:flex;gap:3px;flex-wrap:wrap}
+.jb{font-size:9px;padding:2px 7px;border-radius:var(--r);cursor:pointer;background:var(--bg3);border:1px solid var(--border2);color:var(--text2)}
+.jb:hover{color:var(--text);border-color:var(--text3)}.jb.danger{color:var(--red)}.jb.danger:hover{background:var(--red-bg)}
+.jb.carry{color:var(--amber)}.jb.carry:hover{background:var(--amber-bg)}
+.carry-tag{font-size:9px;color:var(--amber);margin-bottom:3px;display:flex;align-items:center;gap:3px}
+.empty-hoist{text-align:center;padding:20px 8px;font-size:10px;color:var(--text3);border:1px dashed var(--border);border-radius:var(--r);margin-top:4px}
+.panel{background:var(--bg1);border:1px solid var(--border);border-radius:var(--rl);padding:16px;margin-bottom:12px}
+.panel-title{font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--border)}
+.fg{display:grid;gap:10px;margin-bottom:11px}
+.fg2{grid-template-columns:1fr 1fr}.fg3{grid-template-columns:1fr 1fr 1fr}.fg4{grid-template-columns:1fr 1fr 1fr 1fr}
+.field label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;display:block;margin-bottom:4px}
+.field label .req{color:var(--red);margin-left:2px}
+.field input,.field select,.field textarea{width:100%;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);padding:6px 9px;font-size:12px;color:var(--text);outline:none;font-family:var(--font-sans)}
+.field select option{background:var(--bg2)}.field textarea{resize:vertical;min-height:52px}
+.field input.err,.field select.err{border-color:var(--red)}
+.gbtn{background:var(--gold);color:#0f0f10;border:none;border-radius:var(--r);padding:7px 18px;font-size:11px;font-weight:500;cursor:pointer}
+.gbtn:hover{background:#b89640}
+.ghost-btn{background:var(--bg2);border:1px solid var(--border2);color:var(--text2);border-radius:var(--r);padding:6px 12px;font-size:11px;cursor:pointer}
+.ghost-btn:hover{border-color:var(--text3);color:var(--text)}
+.addmsg{font-size:11px;margin-left:8px}
+.search-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);padding:6px 10px}
+.search-bar svg{width:13px;height:13px;flex-shrink:0;opacity:.35}
+.search-bar input{background:transparent;border:none;outline:none;font-size:12px;color:var(--text);width:100%;font-family:var(--font-sans)}
+.search-bar input::placeholder{color:var(--text3)}
+.search-meta{font-size:10px;color:var(--text3);margin-bottom:8px}
+.filter-row{display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap}
+.fpill{font-size:10px;padding:3px 10px;border-radius:20px;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--text3)}
+.fpill:hover{color:var(--text2)}.fpill.active{background:var(--gold-bg);border-color:var(--gold-dim);color:var(--gold)}
+.svc-table,.hist-table,.veh-table,.mech-table{width:100%;border-collapse:collapse;font-size:11px}
+.svc-table th,.hist-table th,.veh-table th,.mech-table th{text-align:left;padding:6px 9px;border-bottom:1px solid var(--border);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;font-weight:500}
+.svc-table td,.hist-table td,.veh-table td,.mech-table td{padding:7px 9px;border-bottom:1px solid var(--border);color:var(--text)}
+.svc-table tr:last-child td,.hist-table tr:last-child td,.veh-table tr:last-child td,.mech-table tr:last-child td{border-bottom:none}
+.svc-table tr:hover td,.hist-table tr:hover td,.veh-table tr:hover td,.mech-table tr:hover td{background:var(--bg2)}
+.hist-table{table-layout:fixed}.hist-table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-badge{font-size:9px;padding:2px 7px;border-radius:20px}
+.cat-quick{background:var(--green-bg);color:var(--green)}.cat-medium{background:var(--amber-bg);color:var(--amber)}.cat-long{background:var(--red-bg);color:var(--red)}
+.gantt-wrap{overflow-x:auto;margin-top:4px}
+.gantt-time-hdr{display:grid;grid-template-columns:80px 1fr;gap:4px;margin-bottom:4px}
+.gantt-times{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.gantt-time-lbl{font-size:9px;color:var(--text3);text-align:center}
+.gantt-main-row{display:grid;grid-template-columns:80px 1fr;gap:4px;margin-bottom:4px;align-items:center}
+.gantt-hoist-name{font-size:10px;color:var(--text2);font-weight:500;text-transform:uppercase;letter-spacing:.06em}
+.gantt-track{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.gantt-cell{background:var(--bg2);border-radius:4px;height:32px;border:1px solid var(--border)}
+.gantt-block{border-radius:4px;height:32px;display:flex;align-items:center;padding:0 6px;font-size:9px;font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
+.gantt-block.normal{background:var(--green-bg);border:1px solid #1e4a33;color:var(--green)}
+.gantt-block.hipri{background:var(--gold-bg);border:1px solid var(--gold-dim);color:var(--gold)}
+.gantt-block.waiting{background:var(--purple-bg);border:1px solid #3d2a70;color:var(--purple)}
+.cal-layout{display:grid;grid-template-columns:280px 1fr;gap:14px;align-items:start}
+.cal-wrap{background:var(--bg1);border:1px solid var(--border);border-radius:var(--rl);padding:14px}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-month{font-size:12px;font-weight:500;color:var(--text)}
+.cal-arrow{background:transparent;border:1px solid var(--border2);color:var(--text2);border-radius:var(--r);width:26px;height:26px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center}
+.cal-arrow:hover{color:var(--text)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-dlbl{font-size:9px;color:var(--text3);text-align:center;padding:2px 0;text-transform:uppercase;letter-spacing:.04em}
+.cal-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text3);border-radius:6px;cursor:pointer;position:relative;border:1px solid transparent}
+.cal-day:hover{background:var(--bg2);color:var(--text)}
+.cal-day.has-jobs::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:var(--gold)}
+.cal-day.selected{background:var(--gold-bg);border-color:var(--gold-dim);color:var(--gold)}
+.cal-day.today{color:var(--gold);font-weight:500}
+.cal-day.other-month{opacity:.2;cursor:default}
+.cal-day.other-month:hover{background:transparent}
+.cal-detail{background:var(--bg1);border:1px solid var(--border);border-radius:var(--rl);padding:14px;min-height:180px}
+.cal-job-row{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:8px 10px;margin-bottom:6px}
+.cal-job-svc{font-size:11px;font-weight:500;color:var(--text);margin-bottom:1px}
+.cal-job-meta{font-size:10px;color:var(--text2)}
+.cal-empty{font-size:11px;color:var(--text3);text-align:center;padding:2rem 0}
+.daily-note-area{width:100%;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);padding:7px 9px;font-size:11px;color:var(--text);outline:none;resize:none;font-family:var(--font-sans);min-height:50px;line-height:1.6}
+.notif-card{background:var(--bg1);border:1px solid var(--border);border-radius:var(--rl);padding:13px 15px;margin-bottom:10px}
+.ntop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.nname{font-size:12px;font-weight:500;color:var(--text)}.nphone{font-size:10px;color:var(--text3);margin-top:1px}
+.nmsg{font-size:11px;color:var(--text2);white-space:pre-wrap;line-height:1.7;background:var(--bg2);border-radius:var(--r);padding:8px 10px;margin-bottom:8px;border:1px solid var(--border)}
+.nbtns{display:flex;gap:6px}
+.nbtn{font-size:11px;padding:5px 11px;border-radius:var(--r);cursor:pointer;background:var(--bg2);border:1px solid var(--border2);color:var(--text2)}
+.nbtn:hover{border-color:var(--gold-dim);color:var(--gold)}
+.empty-state{text-align:center;color:var(--text3);font-size:12px;padding:3rem 0}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:1000;align-items:center;justify-content:center;padding:1rem}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg1);border:1px solid var(--border2);border-radius:var(--rl);padding:16px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:12px;font-weight:500;color:var(--text);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.modal .field{margin-bottom:9px}
+.modal .field input,.modal .field select,.modal .field textarea{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);padding:6px 9px;font-size:12px;color:var(--text);width:100%;font-family:var(--font-sans)}
+.modal .field select option{background:var(--bg2)}
+.mbtns{display:flex;gap:7px;margin-top:12px}
+.msave{background:var(--gold);color:#0f0f10;border:none;border-radius:var(--r);padding:6px 15px;font-size:11px;font-weight:500;cursor:pointer}
+.mcancel{background:var(--bg2);border:1px solid var(--border2);color:var(--text2);border-radius:var(--r);padding:6px 12px;font-size:11px;cursor:pointer}
+.inline-edit{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);padding:2px 6px;font-size:11px;color:var(--text);width:68px;font-family:var(--font-sans)}
+mark{background:var(--gold-bg);color:var(--gold);border-radius:3px;padding:0 2px}
+.legend{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text3)}
+.legend-dot{width:8px;height:8px;border-radius:2px}
+.veh-search-wrap{position:relative;margin-bottom:11px}
+.veh-search-wrap label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;display:block;margin-bottom:4px}
+.veh-search-wrap label .req{color:var(--red);margin-left:2px}
+.veh-search-input{width:100%;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);padding:6px 9px;font-size:12px;color:var(--text);outline:none;font-family:var(--font-sans)}
+.veh-search-input.err{border-color:var(--red)}
+.veh-dropdown{position:absolute;top:100%;left:0;right:0;background:var(--bg1);border:1px solid var(--border2);border-radius:var(--r);z-index:100;max-height:160px;overflow-y:auto;display:none}
+.veh-dropdown.open{display:block}
+.veh-option{padding:7px 10px;cursor:pointer;font-size:11px;color:var(--text2);border-bottom:1px solid var(--border)}
+.veh-option:last-child{border-bottom:none}.veh-option:hover{background:var(--bg2);color:var(--text)}
+.veh-option-name{font-weight:500;color:var(--text)}.veh-option-owner{color:var(--text3);font-size:10px}
+.veh-preview{background:var(--gold-bg);border:1px solid var(--gold-dim);border-radius:var(--r);padding:8px 10px;font-size:11px;color:var(--gold);margin-bottom:11px;display:none;line-height:1.6}
+.mech-avatar{width:28px;height:28px;border-radius:50%;background:var(--blue-bg);border:1px solid var(--blue);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:var(--blue);flex-shrink:0}
+.mech-row{display:flex;align-items:center;gap:10px}
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.status-active{background:var(--green)}.status-off{background:var(--text3)}
+@media(max-width:700px){
+  .board{grid-template-columns:1fr 1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .fg3,.fg4{grid-template-columns:1fr 1fr}
+  .cal-layout{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="topbar">
+  <div class="logo-row">
+    <div class="lmark"><svg viewBox="0 0 20 20" fill="none"><rect x="2" y="9" width="16" height="2.5" rx="1.25" fill="#0f0f10"/><rect x="5" y="5" width="10" height="2" rx="1" fill="#0f0f10"/><rect x="5" y="13" width="10" height="2" rx="1" fill="#0f0f10"/><circle cx="3" cy="10.25" r="1.5" fill="#0f0f10"/><circle cx="17" cy="10.25" r="1.5" fill="#0f0f10"/></svg></div>
+    <div><div class="brand">Ambvag Motorsports</div><div class="brandsub">German vehicle specialists · Toronto</div></div>
+  </div>
+  <div class="topbar-right">
+    <div class="date-nav">
+      <button class="date-nav-btn" onclick="shiftDay(-1)">&#8249;</button>
+      <div class="date-label" id="board-date-label"></div>
+      <button class="date-nav-btn" onclick="shiftDay(1)">&#8250;</button>
+    </div>
+    <button class="today-btn" onclick="goToday()">Today</button>
+    <div class="savepill" id="save-ind">Loading...</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="go('board')">Hoist board</button>
+  <button class="tab" onclick="go('gantt')">Timeline</button>
+  <button class="tab" onclick="go('intake')">Add job</button>
+  <button class="tab" onclick="go('vehicles')">Vehicles</button>
+  <button class="tab" onclick="go('mechanics')">Mechanics</button>
+  <button class="tab" onclick="go('services')">Services</button>
+  <button class="tab" onclick="go('history')">History</button>
+  <button class="tab" onclick="go('calendar')">Calendar</button>
+  <button class="tab" onclick="go('notifications')">Notifications</button>
+</div>
+
+<!-- JOB EDIT MODAL -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title">Edit job</div>
+    <div class="fg fg2">
+      <div class="field"><label>Customer</label><input id="e-cust"/></div>
+      <div class="field"><label>Vehicle</label><input id="e-veh"/></div>
+    </div>
+    <div class="fg fg2">
+      <div class="field"><label>Service</label><select id="e-svc"></select></div>
+      <div class="field"><label>Drop-off time</label><select id="e-dropoff"></select></div>
+    </div>
+    <div class="fg fg3">
+      <div class="field"><label>Mechanic</label><select id="e-mech"></select></div>
+      <div class="field"><label>Priority</label><select id="e-pri"><option value="Normal">Normal</option><option value="High">High</option></select></div>
+      <div class="field"><label>Customer status</label><select id="e-wait"><option value="leaving">Dropping off</option><option value="waiting">Waiting at shop</option></select></div>
+    </div>
+    <div class="fg fg2">
+      <div class="field"><label>Hoist</label><select id="e-hoist"><option>Hoist 1</option><option>Hoist 2</option><option>Hoist 3</option><option>Hoist 4</option></select></div>
+      <div class="field"><label>Job date</label><input id="e-date" type="date"/></div>
+    </div>
+    <div class="field"><label>Status</label><select id="e-status"><option value="Booked">Booked</option><option value="In Progress">In Progress</option><option value="Done">Done</option></select></div>
+    <div class="field"><label>Phone</label><input id="e-phone"/></div>
+    <div class="field"><label>Notes</label><textarea id="e-notes"></textarea></div>
+    <div class="mbtns"><button class="msave" onclick="saveEdit()">Save</button><button class="mcancel" onclick="closeModal('edit-modal')">Cancel</button></div>
+  </div>
+</div>
+
+<!-- VEHICLE EDIT MODAL -->
+<div class="modal-overlay" id="veh-edit-modal">
+  <div class="modal">
+    <div class="modal-title">Edit vehicle</div>
+    <div class="field"><label>Vehicle name</label><input id="ve-name"/></div>
+    <div class="field"><label>Owner</label><input id="ve-owner"/></div>
+    <div class="field"><label>Plate</label><input id="ve-plate"/></div>
+    <div class="field"><label>Vehicle notes</label><textarea id="ve-notes" style="min-height:80px"></textarea></div>
+    <div class="mbtns"><button class="msave" onclick="saveVehEdit()">Save changes</button><button class="mcancel" onclick="closeModal('veh-edit-modal')">Cancel</button></div>
+  </div>
+</div>
+
+<div class="content">
+
+<div id="v-board">
+  <div class="stats" id="stats"></div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div>High priority</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div>Customer waiting</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Carried over</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Normal</div>
+  </div>
+  <div class="board" id="board-cols"></div>
+</div>
+
+<div id="v-gantt" style="display:none">
+  <div class="panel">
+    <div class="panel-title">Timeline — <span id="gantt-date-label" style="color:var(--text);text-transform:none;font-weight:400"></span></div>
+    <div class="legend" style="margin-bottom:10px">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div>High priority</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div>Waiting</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Normal</div>
+    </div>
+    <div class="gantt-wrap" id="gantt-wrap"></div>
+  </div>
+</div>
+
+<div id="v-intake" style="display:none">
+  <div class="panel">
+    <div class="panel-title">New job — all fields required</div>
+    <div class="fg fg2">
+      <div class="field"><label>Customer name<span class="req">*</span></label><input id="f-cust" placeholder="e.g. Hans Mueller"/></div>
+      <div class="field"><label>Phone<span class="req">*</span></label><input id="f-phone" placeholder="+1 416 555 0000"/></div>
+    </div>
+    <div class="veh-search-wrap">
+      <label>Vehicle<span class="req">*</span></label>
+      <input class="veh-search-input" id="f-veh-search" placeholder="Search saved vehicles or type a new one..." autocomplete="off" oninput="onVehSearch()" onfocus="onVehSearch()"/>
+      <div class="veh-dropdown" id="veh-dropdown"></div>
+    </div>
+    <div class="veh-preview" id="veh-preview"></div>
+    <input type="hidden" id="f-veh"/>
+    <div class="fg fg3">
+      <div class="field"><label>Service<span class="req">*</span></label><select id="f-svc"></select></div>
+      <div class="field"><label>Mechanic<span class="req">*</span></label><select id="f-mech"></select></div>
+      <div class="field"><label>Drop-off time<span class="req">*</span></label><select id="f-dropoff"></select></div>
+    </div>
+    <div class="fg fg4">
+      <div class="field"><label>Job date<span class="req">*</span></label><input id="f-date" type="date"/></div>
+      <div class="field"><label>Priority<span class="req">*</span></label><select id="f-pri"><option value="Normal">Normal</option><option value="High">High</option></select></div>
+      <div class="field"><label>Customer status<span class="req">*</span></label><select id="f-wait"><option value="leaving">Dropping off</option><option value="waiting">Waiting at shop</option></select></div>
+      <div class="field"><label>Assign hoist<span class="req">*</span></label>
+        <select id="f-hoist"><option value="Auto">Auto-assign</option><option value="Hoist 1">Hoist 1</option><option value="Hoist 2">Hoist 2</option><option value="Hoist 3">Hoist 3</option><option value="Hoist 4">Hoist 4</option></select>
+      </div>
+    </div>
+    <div class="fg fg2"><div class="field"><label>Notes<span class="req">*</span></label><textarea id="f-notes" placeholder="Special instructions..."></textarea></div></div>
+    <div style="display:flex;align-items:center"><button class="gbtn" onclick="addJob()">Add job</button><span class="addmsg" id="add-msg"></span></div>
+  </div>
+</div>
+
+<div id="v-vehicles" style="display:none">
+  <div class="panel">
+    <div class="panel-title">Add vehicle</div>
+    <div class="fg fg3">
+      <div class="field"><label>Vehicle name<span class="req">*</span></label><input id="vn-name" placeholder="e.g. BMW M3 2021 (F80)"/></div>
+      <div class="field"><label>Owner<span class="req">*</span></label><input id="vn-owner" placeholder="Customer name"/></div>
+      <div class="field"><label>Plate</label><input id="vn-plate" placeholder="AMBVAG"/></div>
+    </div>
+    <div class="field" style="margin-bottom:11px"><label>Vehicle notes</label><textarea id="vn-notes" placeholder="Quirks, special requirements, known issues..."></textarea></div>
+    <div style="display:flex;align-items:center"><button class="gbtn" onclick="addVehicle()">Save vehicle</button><span class="addmsg" id="vn-msg"></span></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Vehicle database</div>
+    <div class="search-bar">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10" y1="10" x2="14" y2="14"/></svg>
+      <input id="veh-search" placeholder="Search by name, owner or plate..." oninput="renderVehicles()"/>
+    </div>
+    <div class="search-meta" id="veh-meta"></div>
+    <table class="veh-table" id="veh-table"></table>
+  </div>
+</div>
+
+<div id="v-mechanics" style="display:none">
+  <div class="panel">
+    <div class="panel-title">Add mechanic</div>
+    <div class="fg fg3">
+      <div class="field"><label>Full name<span class="req">*</span></label><input id="mn-name" placeholder="e.g. Ahmed Karimi"/></div>
+      <div class="field"><label>Role / speciality</label><input id="mn-role" placeholder="e.g. Transmission specialist"/></div>
+      <div class="field"><label>Phone</label><input id="mn-phone" placeholder="+1 416 555 0000"/></div>
+    </div>
+    <div class="fg fg2">
+      <div class="field"><label>Status</label><select id="mn-status"><option value="active">Active</option><option value="off">Off today</option></select></div>
+      <div class="field"><label>Notes</label><input id="mn-notes" placeholder="Certifications, notes..."/></div>
+    </div>
+    <div style="display:flex;align-items:center"><button class="gbtn" onclick="addMechanic()">Save mechanic</button><span class="addmsg" id="mn-msg"></span></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Staff roster</div>
+    <div class="search-bar">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10" y1="10" x2="14" y2="14"/></svg>
+      <input id="mech-search" placeholder="Search by name or role..." oninput="renderMechanics()"/>
+    </div>
+    <div class="search-meta" id="mech-meta"></div>
+    <table class="mech-table" id="mech-table"></table>
+  </div>
+</div>
+
+<div id="v-services" style="display:none">
+  <div class="panel">
+    <div class="panel-title">Add service</div>
+    <div class="fg fg4">
+      <div class="field"><label>Service name</label><input id="sv-name" placeholder="e.g. DSG Service"/></div>
+      <div class="field"><label>Category</label><select id="sv-cat"><option value="Quick">Quick</option><option value="Medium" selected>Medium</option><option value="Long">Long</option></select></div>
+      <div class="field"><label>Hours</label><input id="sv-hrs" type="number" min="0.5" max="12" step="0.5" placeholder="2.0"/></div>
+      <div class="field"><label>Notes</label><input id="sv-notes" placeholder="Optional"/></div>
+    </div>
+    <div style="display:flex;align-items:center"><button class="gbtn" onclick="addService()">Add service</button><span class="addmsg" id="sv-msg"></span></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Service catalogue</div>
+    <div class="search-bar">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10" y1="10" x2="14" y2="14"/></svg>
+      <input id="svc-search" placeholder="Search services..." oninput="renderSvcTable()"/>
+    </div>
+    <div class="filter-row" id="svc-filters">
+      <button class="fpill active" data-cat="All" onclick="setSvcFilter('All')">All</button>
+      <button class="fpill" data-cat="Quick" onclick="setSvcFilter('Quick')">Quick</button>
+      <button class="fpill" data-cat="Medium" onclick="setSvcFilter('Medium')">Medium</button>
+      <button class="fpill" data-cat="Long" onclick="setSvcFilter('Long')">Long</button>
+    </div>
+    <div class="search-meta" id="svc-meta"></div>
+    <table class="svc-table" id="svc-table"></table>
+  </div>
+</div>
+
+<div id="v-history" style="display:none">
+  <div class="panel">
+    <div class="panel-title">Completed jobs</div>
+    <div class="search-bar">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10" y1="10" x2="14" y2="14"/></svg>
+      <input id="hist-search" placeholder="Search by customer, vehicle or service..." oninput="renderHistory()"/>
+    </div>
+    <div class="filter-row" id="hist-filters">
+      <button class="fpill active" data-pri="All" onclick="setHistFilter('All')">All</button>
+      <button class="fpill" data-pri="High" onclick="setHistFilter('High')">High priority</button>
+      <button class="fpill" data-pri="Normal" onclick="setHistFilter('Normal')">Normal</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div class="search-meta" id="hist-meta"></div>
+      <button class="ghost-btn" onclick="clearHistory()">Clear history</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="hist-table">
+        <thead><tr>
+          <th style="width:45px">#</th><th style="width:85px">Customer</th><th style="width:110px">Vehicle</th>
+          <th style="width:120px">Service</th><th style="width:75px">Mechanic</th><th style="width:45px">Hrs</th>
+          <th style="width:55px">Hoist</th><th style="width:65px">Priority</th><th style="width:85px">Completed</th>
+        </tr></thead>
+        <tbody id="hist-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="v-calendar" style="display:none">
+  <div class="cal-layout">
+    <div>
+      <div class="cal-wrap">
+        <div class="cal-nav">
+          <button class="cal-arrow" onclick="calPrev()">&#8249;</button>
+          <div class="cal-month" id="cal-month-label"></div>
+          <button class="cal-arrow" onclick="calNext()">&#8250;</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+      <div class="panel" style="margin-top:12px">
+        <div class="panel-title">Daily note</div>
+        <textarea class="daily-note-area" id="daily-note-area" placeholder="Notes for this day..." rows="3" oninput="saveDayNote()"></textarea>
+      </div>
+    </div>
+    <div class="cal-detail" id="cal-detail"><div class="cal-empty">Select a day to view jobs</div></div>
+  </div>
+</div>
+
+<div id="v-notifications" style="display:none"><div id="notif-list"></div></div>
+
+</div>
+</div>
+
+<script>
+const HOISTS=['Hoist 1','Hoist 2','Hoist 3','Hoist 4'];
+const CAP=8;
+const HOUR_SLOTS=[9,10,11,12,13,14,15,16];
+const SLOT_LABELS=['9am','10am','11am','12pm','1pm','2pm','3pm','4pm'];
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS_SHORT=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const VIEWS=['board','gantt','intake','vehicles','mechanics','services','history','calendar','notifications'];
+const SK='a8_jobs',HK='a8_hist',SVCK='a8_svcs',NIK='a8_nid',VEK='a8_vehs',DNK='a8_notes',MEK='a8_mechs';
+
+function todayKey(){return new Date().toISOString().slice(0,10);}
+function dateKey(d){return new Date(d).toISOString().slice(0,10);}
+function tmrKey(){return dateKey(new Date(Date.now()+86400000));}
+function ydKey(){return dateKey(new Date(Date.now()-86400000));}
+function fmtDate(d){return new Date(d).toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric'});}
+
+const DEFAULT_SVCS=[
+  {id:'s1',name:'Oil Change',cat:'Quick',hours:0.5,notes:''},{id:'s2',name:'Tire Rotation',cat:'Quick',hours:0.5,notes:''},
+  {id:'s3',name:'Battery Replacement',cat:'Quick',hours:0.5,notes:''},{id:'s4',name:'Brake Pads & Rotors',cat:'Medium',hours:2,notes:''},
+  {id:'s5',name:'Suspension Work',cat:'Medium',hours:2,notes:''},{id:'s6',name:'Cooling System Service',cat:'Medium',hours:1.5,notes:''},
+  {id:'s7',name:'DSG / Gearbox Service',cat:'Medium',hours:2.5,notes:''},{id:'s8',name:'Clutch Replacement',cat:'Long',hours:5,notes:'Start at 9 AM'},
+  {id:'s9',name:'Engine Diagnostics (Major)',cat:'Long',hours:4,notes:''},{id:'s10',name:'Turbo Replacement',cat:'Long',hours:6,notes:''},
+];
+const SEED_VEHICLES=[
+  {id:'v1',name:'BMW M3 2021 (F80)',owner:'Tariq Osman',plate:'BM3TAR',notes:'N55 engine — needs 10 min warm-up. Check DSG fluid every visit.'},
+  {id:'v2',name:'Audi Q3 2022',owner:'Luqmaan Siddiqui',plate:'AUDLQ3',notes:'Cooling system runs hot. Top up coolant at every service.'},
+  {id:'v3',name:'Mercedes C300 2020',owner:'Sofia Brandt',plate:'MBRSOF',notes:''},
+  {id:'v4',name:'Porsche Cayenne 2019',owner:'James Whitfield',plate:'PRSJWW',notes:'Air suspension — must be in service mode before lifting. See manual page 44.'},
+  {id:'v5',name:'VW Golf GTI 2022',owner:'Hamza Al-Rashid',plate:'VWGHAM',notes:'Stage 2 tune — custom ECU. Do not reset unless confirmed.'},
+  {id:'v6',name:'BMW 5 Series 2018 (G30)',owner:'Nadia Petrov',plate:'BM5NAD',notes:''},
+  {id:'v7',name:'Audi A4 2020',owner:'Carlos Mendes',plate:'A4CARM',notes:'Known oil consumption on cylinder 3. Check levels before and after.'},
+  {id:'v8',name:'Mercedes GLC 2021',owner:'Fatima Yilmaz',plate:'GLCFAT',notes:''},
+];
+const SEED_MECHS=[
+  {id:'m1',name:'Ahmed Karimi',role:'Transmission & Drivetrain',phone:'+1 416 555 0101',status:'active',notes:'ASE certified, 8 years exp'},
+  {id:'m2',name:'Marcus Webb',role:'Engine & Diagnostics',phone:'+1 416 555 0202',status:'active',notes:'BMW & Audi specialist'},
+  {id:'m3',name:'Dani Reyes',role:'Brakes & Suspension',phone:'+1 416 555 0303',status:'active',notes:''},
+  {id:'m4',name:'Yusuf Okafor',role:'General Service',phone:'+1 416 555 0404',status:'off',notes:'Back Thursday'},
+];
+function seedJobs(){
+  const t=todayKey(),tmr=tmrKey();
+  return[
+    {id:1001,customer:'Tariq Osman',vehicle:'BMW M3 2021 (F80)',service:'DSG / Gearbox Service',hours:2.5,dropoff:9,priority:'High',hoist:'Hoist 1',status:'In Progress',phone:'+1 416 555 9001',notes:'Customer waiting in lounge.',wait:'waiting',mechanic:'m1',jobDate:t,ts:Date.now(),carriedFrom:null},
+    {id:1002,customer:'Luqmaan Siddiqui',vehicle:'Audi Q3 2022',service:'Cooling System Service',hours:1.5,dropoff:10,priority:'Normal',hoist:'Hoist 2',status:'Booked',phone:'+1 416 416 9002',notes:'Check for coolant leak around upper hose.',wait:'leaving',mechanic:'m2',jobDate:t,ts:Date.now(),carriedFrom:null},
+    {id:1003,customer:'Sofia Brandt',vehicle:'Mercedes C300 2020',service:'Brake Pads & Rotors',hours:2,dropoff:11,priority:'Normal',hoist:'Hoist 3',status:'Booked',phone:'+1 647 555 9003',notes:'Front axle only.',wait:'leaving',mechanic:'m3',jobDate:t,ts:Date.now(),carriedFrom:null},
+    {id:1004,customer:'James Whitfield',vehicle:'Porsche Cayenne 2019',service:'Suspension Work',hours:2,dropoff:9,priority:'High',hoist:'Hoist 4',status:'Booked',phone:'+1 416 555 9004',notes:'Air suspension service mode required.',wait:'leaving',mechanic:'m2',jobDate:t,ts:Date.now(),carriedFrom:null},
+    {id:1005,customer:'Hamza Al-Rashid',vehicle:'VW Golf GTI 2022',service:'Oil Change',hours:0.5,dropoff:14,priority:'Normal',hoist:'Hoist 1',status:'Booked',phone:'+1 416 555 9005',notes:'Use Castrol 5W-40 full synthetic only.',wait:'leaving',mechanic:'m3',jobDate:t,ts:Date.now(),carriedFrom:null},
+    {id:1006,customer:'Nadia Petrov',vehicle:'BMW 5 Series 2018 (G30)',service:'Engine Diagnostics (Major)',hours:4,dropoff:9,priority:'Normal',hoist:'Hoist 2',status:'Booked',phone:'+1 905 555 9006',notes:'Check fault codes first.',wait:'leaving',mechanic:'m2',jobDate:tmr,ts:Date.now(),carriedFrom:null},
+    {id:1007,customer:'Carlos Mendes',vehicle:'Audi A4 2020',service:'Oil Change',hours:0.5,dropoff:10,priority:'Normal',hoist:'Hoist 1',status:'Booked',phone:'+1 416 555 9007',notes:'Record oil level before and after.',wait:'leaving',mechanic:'m3',jobDate:tmr,ts:Date.now(),carriedFrom:null},
+    {id:1008,customer:'Fatima Yilmaz',vehicle:'Mercedes GLC 2021',service:'Tire Rotation',hours:0.5,dropoff:11,priority:'Normal',hoist:'Hoist 3',status:'Booked',phone:'+1 647 555 9008',notes:'',wait:'waiting',mechanic:'m1',jobDate:tmr,ts:Date.now(),carriedFrom:null},
+  ];
+}
+
+let jobs=[],history=[],services=[],vehicles=[],mechanics=[],dayNotes={},nextId=1009,editingId=null,editingVehId=null,dragId=null;
+let svcFilter='All',histFilter='All',selectedVehId=null;
+let boardDate=new Date();boardDate.setHours(0,0,0,0);
+let calYear=new Date().getFullYear(),calMonth=new Date().getMonth(),selectedDate=null;
+
+function load(){
+  try{
+    const r=localStorage.getItem(SK);jobs=r?JSON.parse(r):seedJobs();
+    const h=localStorage.getItem(HK);history=h?JSON.parse(h):[];
+    const s=localStorage.getItem(SVCK);services=s?JSON.parse(s):JSON.parse(JSON.stringify(DEFAULT_SVCS));
+    const v=localStorage.getItem(VEK);vehicles=v?JSON.parse(v):JSON.parse(JSON.stringify(SEED_VEHICLES));
+    const m=localStorage.getItem(MEK);mechanics=m?JSON.parse(m):JSON.parse(JSON.stringify(SEED_MECHS));
+    const n=localStorage.getItem(NIK);nextId=n?parseInt(n):1009;
+    const dn=localStorage.getItem(DNK);dayNotes=dn?JSON.parse(dn):{};
+  }catch(e){jobs=seedJobs();history=[];services=JSON.parse(JSON.stringify(DEFAULT_SVCS));vehicles=JSON.parse(JSON.stringify(SEED_VEHICLES));mechanics=JSON.parse(JSON.stringify(SEED_MECHS));dayNotes={};}
+  ind('All changes saved');populateDropdowns();updateBoardLabel();renderBoard();
+}
+
+function saveAll(){
+  try{
+    localStorage.setItem(SK,JSON.stringify(jobs));localStorage.setItem(HK,JSON.stringify(history));
+    localStorage.setItem(SVCK,JSON.stringify(services));localStorage.setItem(VEK,JSON.stringify(vehicles));
+    localStorage.setItem(MEK,JSON.stringify(mechanics));localStorage.setItem(NIK,String(nextId));
+    localStorage.setItem(DNK,JSON.stringify(dayNotes));ind('All changes saved');
+  }catch(e){ind('Save failed');}
+}
+
+function ind(t){document.getElementById('save-ind').textContent=t;}
+function dayJobs(dk){return jobs.filter(j=>j.jobDate===dk&&j.status!=='Done');}
+function hoistJobs(h,dk){return dayJobs(dk).filter(j=>j.hoist===h);}
+function hoistHrs(h,dk){return hoistJobs(h,dk).reduce((s,j)=>s+j.hours,0);}
+function uc(p){return p>0.8?'#e05252':p>0.5?'#e09a30':'#4caf82';}
+function autoAssign(hrs,dk){let b='Hoist 1',bh=999;HOISTS.forEach(h=>{const u=hoistHrs(h,dk);if(u+hrs<=CAP&&u<bh){bh=u;b=h;}});return b;}
+function hl(text,q){if(!q)return String(text);const re=new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');return String(text).replace(re,'<mark>$1</mark>');}
+function mechName(id){const m=mechanics.find(x=>x.id===id);return m?m.name:'';}
+function boardKey(){return dateKey(boardDate);}
+function currentTab(){const el=document.querySelector('.tab.active');return el?VIEWS[Array.from(document.querySelectorAll('.tab')).indexOf(el)]:'board';}
+
+function populateDropdowns(){
+  const svcOpts='<option value="">— select service —</option>'+services.map(s=>`<option value="${s.id}">${s.name} (${s.hours}h)</option>`).join('');
+  ['f-svc','e-svc'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=svcOpts;});
+  const mechOpts='<option value="">— select mechanic —</option>'+mechanics.filter(m=>m.status==='active').map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  ['f-mech','e-mech'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=mechOpts;});
+  const timeOpts=HOUR_SLOTS.map((h,i)=>`<option value="${h}">${SLOT_LABELS[i]}</option>`).join('');
+  ['f-dropoff','e-dropoff'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=timeOpts;});
+  const fd=document.getElementById('f-date');if(fd&&!fd.value)fd.value=boardKey();
+}
+
+function updateBoardLabel(){
+  const k=boardKey(),today=todayKey(),tmr=tmrKey(),yd=ydKey();
+  let lbl=fmtDate(boardDate);
+  if(k===today)lbl='Today · '+lbl;else if(k===tmr)lbl='Tomorrow · '+lbl;else if(k===yd)lbl='Yesterday · '+lbl;
+  document.getElementById('board-date-label').textContent=lbl;
+  const gl=document.getElementById('gantt-date-label');if(gl)gl.textContent=lbl;
+}
+function shiftDay(d){boardDate=new Date(boardDate.getTime()+d*86400000);updateBoardLabel();const t=currentTab();if(t==='board')renderBoard();if(t==='gantt')renderGantt();}
+function goToday(){boardDate=new Date();boardDate.setHours(0,0,0,0);updateBoardLabel();renderBoard();}
+
+function go(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',VIEWS[i]===t));
+  VIEWS.forEach(v=>{const el=document.getElementById('v-'+v);if(el)el.style.display=v===t?'block':'none';});
+  if(t==='board')renderBoard();if(t==='gantt')renderGantt();if(t==='services')renderSvcTable();
+  if(t==='history')renderHistory();if(t==='vehicles')renderVehicles();if(t==='mechanics')renderMechanics();
+  if(t==='calendar')renderCalendar();if(t==='notifications')renderNotifications();
+}
+
+function renderBoard(){
+  const dk=boardKey();const a=dayJobs(dk);
+  const th=a.reduce((s,j)=>s+j.hours,0);const hi=a.filter(j=>j.priority==='High').length;
+  const au=Math.round((th/(CAP*4))*100);const waiting=a.filter(j=>j.wait==='waiting').length;
+  document.getElementById('stats').innerHTML=
+    `<div class="stat"><div class="slabel">Jobs today</div><div class="sval">${a.length}</div></div>
+     <div class="stat"><div class="slabel">Hours booked</div><div class="sval">${th.toFixed(1)}h</div></div>
+     <div class="stat"><div class="slabel">Waiting / priority</div><div class="sval">${waiting} / ${hi}</div></div>
+     <div class="stat gold-stat"><div class="slabel">Utilization</div><div class="sval">${au}%</div></div>`;
+  const cols=document.getElementById('board-cols');cols.innerHTML='';
+  HOISTS.forEach(h=>{
+    const hrs=hoistHrs(h,dk);const pct=hrs/CAP;
+    const col=document.createElement('div');col.className='hcol';col.dataset.hoist=h;
+    col.innerHTML=`<div class="htop"><span class="hname">${h}</span><span class="hhrs">${hrs.toFixed(1)}/${CAP}h</span></div>
+      <div class="utrack"><div class="ufill" style="width:${Math.round(pct*100)}%;background:${uc(pct)}"></div></div>`;
+    const hj=hoistJobs(h,dk).sort((a,b)=>a.dropoff-b.dropoff);
+    if(!hj.length){const e=document.createElement('div');e.className='empty-hoist';e.textContent='No jobs';col.appendChild(e);}
+    else hj.forEach(job=>{
+      const card=document.createElement('div');
+      let cls='jcard';
+      if(job.carriedFrom)cls+=' carried';else if(job.priority==='High')cls+=' hipri';
+      if(job.wait==='waiting')cls+=' waiting';
+      card.className=cls;card.draggable=true;card.dataset.id=job.id;
+      const dropLbl=SLOT_LABELS[HOUR_SLOTS.indexOf(job.dropoff)]||job.dropoff+'h';
+      const mn=mechName(job.mechanic);
+      const carriedTag=job.carriedFrom?`<div class="carry-tag">&#8594; Carried from ${job.carriedFrom}</div>`:'';
+      card.innerHTML=`${carriedTag}
+        <div class="jsvc">${job.service}</div><div class="jcust">${job.customer} · ${job.vehicle}</div>
+        ${mn?`<div class="jmech-lbl">${mn}</div>`:''}
+        <div class="jmeta">
+          <span class="pill pg">${job.hours}h</span><span class="pill pg">${dropLbl}</span>
+          ${job.priority==='High'&&!job.carriedFrom?'<span class="pill pgo">Priority</span>':''}
+          ${job.carriedFrom?'<span class="pill pam">Carried</span>':''}
+          ${job.wait==='waiting'?'<span class="pill ppu">Waiting</span>':''}
+          ${job.status==='In Progress'?'<span class="pill pbl">In progress</span>':''}
+        </div>
+        <div class="jbtns">
+          <button class="jb" onclick="openEdit(${job.id})">Edit</button>
+          <button class="jb" onclick="markDone(${job.id})">Done</button>
+          <button class="jb carry" onclick="carryOver(${job.id})">&#8594; Tomorrow</button>
+          <button class="jb danger" onclick="delJob(${job.id})">Remove</button>
+        </div>`;
+      card.addEventListener('dragstart',()=>{dragId=job.id;card.classList.add('dragging');});
+      card.addEventListener('dragend',()=>card.classList.remove('dragging'));
+      col.appendChild(card);
+    });
+    col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('over');});
+    col.addEventListener('dragleave',()=>col.classList.remove('over'));
+    col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('over');if(dragId!=null){const j=jobs.find(x=>x.id===dragId);if(j)j.hoist=h;dragId=null;saveAll();renderBoard();}});
+    cols.appendChild(col);
+  });
+}
+
+function carryOver(id){
+  const j=jobs.find(x=>x.id===id);if(!j)return;
+  const from=j.jobDate;const nextDay=new Date(j.jobDate);nextDay.setDate(nextDay.getDate()+1);
+  j.jobDate=dateKey(nextDay);j.status='Booked';j.carriedFrom=from;
+  saveAll();renderBoard();
+}
+
+function renderGantt(){
+  updateBoardLabel();const dk=boardKey();const wrap=document.getElementById('gantt-wrap');wrap.innerHTML='';
+  const timeHdr=document.createElement('div');timeHdr.className='gantt-time-hdr';
+  const timesDiv=document.createElement('div');timesDiv.className='gantt-times';
+  SLOT_LABELS.forEach(l=>{const d=document.createElement('div');d.className='gantt-time-lbl';d.textContent=l;timesDiv.appendChild(d);});
+  timeHdr.innerHTML='<div></div>';timeHdr.appendChild(timesDiv);wrap.appendChild(timeHdr);
+  HOISTS.forEach(h=>{
+    const row=document.createElement('div');row.className='gantt-main-row';
+    const lbl=document.createElement('div');lbl.className='gantt-hoist-name';lbl.textContent=h;
+    const track=document.createElement('div');track.className='gantt-track';
+    const cells=HOUR_SLOTS.map(()=>{const c=document.createElement('div');c.className='gantt-cell';track.appendChild(c);return c;});
+    hoistJobs(h,dk).sort((a,b)=>a.dropoff-b.dropoff).forEach(job=>{
+      const si=HOUR_SLOTS.indexOf(job.dropoff);const span=Math.ceil(job.hours);if(si<0)return;
+      for(let i=si;i<Math.min(si+span,8);i++){
+        const cell=cells[i];cell.innerHTML='';
+        const block=document.createElement('div');
+        block.className='gantt-block '+(job.wait==='waiting'?'waiting':job.priority==='High'?'hipri':'normal');
+        block.textContent=i===si?(job.customer.split(' ')[0]+' · '+job.service.slice(0,12)):'';
+        block.title=`${job.customer} · ${job.service} · ${job.hours}h`;
+        cell.style.background='transparent';cell.style.border='none';cell.appendChild(block);
+      }
+    });
+    row.appendChild(lbl);row.appendChild(track);wrap.appendChild(row);
+  });
+}
+
+function onVehSearch(){
+  const q=document.getElementById('f-veh-search').value.trim().toLowerCase();
+  const dd=document.getElementById('veh-dropdown');
+  const filtered=q?vehicles.filter(v=>v.name.toLowerCase().includes(q)||(v.owner||'').toLowerCase().includes(q)||(v.plate||'').toLowerCase().includes(q)):vehicles;
+  if(!filtered.length&&q){dd.innerHTML=`<div class="veh-option" onclick="selectVehManual()"><div class="veh-option-name">Use "${document.getElementById('f-veh-search').value}"</div></div>`;}
+  else{dd.innerHTML=filtered.map(v=>`<div class="veh-option" onclick="selectVeh('${v.id}')"><div class="veh-option-name">${v.name}</div><div class="veh-option-owner">${v.owner||''}${v.plate?' · '+v.plate:''}</div></div>`).join('');}
+  dd.classList.toggle('open',filtered.length>0||q.length>0);
+  if(!q){selectedVehId=null;document.getElementById('f-veh').value='';document.getElementById('veh-preview').style.display='none';}
+}
+function selectVeh(id){
+  const v=vehicles.find(x=>x.id===id);if(!v)return;
+  selectedVehId=id;document.getElementById('f-veh-search').value=v.name+' — '+v.owner;
+  document.getElementById('f-veh').value=v.name;document.getElementById('veh-dropdown').classList.remove('open');
+  const prev=document.getElementById('veh-preview');prev.style.display='block';
+  prev.innerHTML=v.notes?`<strong>${v.name}</strong> (${v.owner})<br>${v.notes}`:`<strong>${v.name}</strong> — ${v.owner}${v.plate?' · '+v.plate:''}`;
+}
+function selectVehManual(){
+  const raw=document.getElementById('f-veh-search').value.trim();
+  selectedVehId=null;document.getElementById('f-veh').value=raw;
+  document.getElementById('veh-dropdown').classList.remove('open');document.getElementById('veh-preview').style.display='none';
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.veh-search-wrap'))document.getElementById('veh-dropdown').classList.remove('open');});
+
+function renderVehicles(){
+  const q=(document.getElementById('veh-search')?.value||'').trim().toLowerCase();
+  let filtered=vehicles;
+  if(q)filtered=filtered.filter(v=>v.name.toLowerCase().includes(q)||(v.owner||'').toLowerCase().includes(q)||(v.plate||'').toLowerCase().includes(q));
+  document.getElementById('veh-meta').textContent=`${filtered.length} vehicle${filtered.length!==1?'s':''}`;
+  const tbl=document.getElementById('veh-table');
+  tbl.innerHTML=`<thead><tr><th>Vehicle</th><th>Owner</th><th>Plate</th><th>Notes</th><th></th></tr></thead>`;
+  const tb=document.createElement('tbody');
+  if(!filtered.length){tb.innerHTML=`<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:1.5rem">${vehicles.length?'No matches.':'No vehicles saved.'}</td></tr>`;tbl.appendChild(tb);return;}
+  filtered.forEach(v=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-weight:500">${hl(v.name,q)}</td><td>${hl(v.owner||'—',q)}</td>
+      <td style="color:var(--text3)">${hl(v.plate||'—',q)}</td>
+      <td style="color:var(--text2);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${v.notes||'—'}</td>
+      <td style="display:flex;gap:4px">
+        <button class="jb" onclick="openVehEdit('${v.id}')">Edit</button>
+        <button class="jb danger" onclick="deleteVehicle('${v.id}')">Remove</button>
+      </td>`;
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);
+}
+function openVehEdit(id){
+  editingVehId=id;const v=vehicles.find(x=>x.id===id);if(!v)return;
+  document.getElementById('ve-name').value=v.name;document.getElementById('ve-owner').value=v.owner||'';
+  document.getElementById('ve-plate').value=v.plate||'';document.getElementById('ve-notes').value=v.notes||'';
+  document.getElementById('veh-edit-modal').classList.add('open');
+}
+function saveVehEdit(){
+  const v=vehicles.find(x=>x.id===editingVehId);if(!v)return;
+  v.name=document.getElementById('ve-name').value.trim()||v.name;
+  v.owner=document.getElementById('ve-owner').value.trim();
+  v.plate=document.getElementById('ve-plate').value.trim();
+  v.notes=document.getElementById('ve-notes').value.trim();
+  closeModal('veh-edit-modal');populateDropdowns();saveAll();renderVehicles();
+}
+function addVehicle(){
+  const name=document.getElementById('vn-name').value.trim();const owner=document.getElementById('vn-owner').value.trim();
+  const msg=document.getElementById('vn-msg');
+  if(!name||!owner){msg.style.color='#e05252';msg.textContent='Name and owner required.';return;}
+  vehicles.push({id:'v'+Date.now(),name,owner,plate:document.getElementById('vn-plate').value.trim(),notes:document.getElementById('vn-notes').value.trim()});
+  ['vn-name','vn-owner','vn-plate','vn-notes'].forEach(id=>document.getElementById(id).value='');
+  msg.style.color='#4caf82';msg.textContent=`${name} saved.`;setTimeout(()=>msg.textContent='',2500);
+  populateDropdowns();saveAll();renderVehicles();
+}
+function deleteVehicle(id){vehicles=vehicles.filter(x=>x.id!==id);populateDropdowns();saveAll();renderVehicles();}
+
+function renderMechanics(){
+  const q=(document.getElementById('mech-search')?.value||'').trim().toLowerCase();
+  let filtered=mechanics;
+  if(q)filtered=filtered.filter(m=>m.name.toLowerCase().includes(q)||(m.role||'').toLowerCase().includes(q));
+  document.getElementById('mech-meta').textContent=`${filtered.length} mechanic${filtered.length!==1?'s':''}`;
+  const tbl=document.getElementById('mech-table');
+  tbl.innerHTML=`<thead><tr><th style="width:36px"></th><th>Name</th><th>Role</th><th>Phone</th><th>Status</th><th>Notes</th><th></th></tr></thead>`;
+  const tb=document.createElement('tbody');
+  if(!filtered.length){tb.innerHTML=`<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:1.5rem">${mechanics.length?'No matches.':'No mechanics added.'}</td></tr>`;tbl.appendChild(tb);return;}
+  filtered.forEach(m=>{
+    const initials=m.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><div class="mech-avatar">${initials}</div></td>
+      <td style="font-weight:500">${hl(m.name,q)}</td><td style="color:var(--text2)">${hl(m.role||'—',q)}</td>
+      <td style="color:var(--text3)">${m.phone||'—'}</td>
+      <td><div class="mech-row"><div class="status-dot status-${m.status}"></div><span style="font-size:10px;color:var(--text2)">${m.status==='active'?'Active':'Off today'}</span></div></td>
+      <td style="color:var(--text3);font-size:10px">${m.notes||'—'}</td>
+      <td style="display:flex;gap:4px">
+        <button class="jb" onclick="toggleMechStatus('${m.id}')">${m.status==='active'?'Mark off':'Mark active'}</button>
+        <button class="jb danger" onclick="deleteMechanic('${m.id}')">Remove</button>
+      </td>`;
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);
+}
+function addMechanic(){
+  const name=document.getElementById('mn-name').value.trim();const msg=document.getElementById('mn-msg');
+  if(!name){msg.style.color='#e05252';msg.textContent='Name required.';return;}
+  mechanics.push({id:'m'+Date.now(),name,role:document.getElementById('mn-role').value.trim(),phone:document.getElementById('mn-phone').value.trim(),status:document.getElementById('mn-status').value,notes:document.getElementById('mn-notes').value.trim()});
+  ['mn-name','mn-role','mn-phone','mn-notes'].forEach(id=>document.getElementById(id).value='');
+  msg.style.color='#4caf82';msg.textContent=`${name} added.`;setTimeout(()=>msg.textContent='',2500);
+  populateDropdowns();saveAll();renderMechanics();
+}
+function toggleMechStatus(id){const m=mechanics.find(x=>x.id===id);if(m){m.status=m.status==='active'?'off':'active';populateDropdowns();saveAll();renderMechanics();}}
+function deleteMechanic(id){mechanics=mechanics.filter(x=>x.id!==id);populateDropdowns();saveAll();renderMechanics();}
+
+function setSvcFilter(cat){svcFilter=cat;document.querySelectorAll('#svc-filters .fpill').forEach(el=>el.classList.toggle('active',el.dataset.cat===cat));renderSvcTable();}
+function renderSvcTable(){
+  const q=(document.getElementById('svc-search')?.value||'').trim().toLowerCase();
+  let filtered=services;
+  if(svcFilter!=='All')filtered=filtered.filter(s=>s.cat===svcFilter);
+  if(q)filtered=filtered.filter(s=>s.name.toLowerCase().includes(q)||s.cat.toLowerCase().includes(q));
+  document.getElementById('svc-meta').textContent=q||svcFilter!=='All'?`${filtered.length} of ${services.length}`:'';
+  const tbl=document.getElementById('svc-table');
+  tbl.innerHTML=`<thead><tr><th>Service name</th><th>Category</th><th>Hours</th><th>Notes</th><th></th></tr></thead>`;
+  const tb=document.createElement('tbody');
+  if(!filtered.length){tb.innerHTML=`<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:1.5rem">No matches.</td></tr>`;tbl.appendChild(tb);return;}
+  filtered.forEach(s=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-weight:500">${hl(s.name,q)}</td>
+      <td><span class="cat-badge cat-${s.cat.toLowerCase()}">${s.cat}</span></td>
+      <td><input class="inline-edit" type="number" value="${s.hours}" min="0.5" max="12" step="0.5" onchange="editSvcHrs('${s.id}',this.value)"/></td>
+      <td style="color:var(--text2)">${s.notes||'—'}</td>
+      <td><button class="jb danger" onclick="deleteSvc('${s.id}')">Remove</button></td>`;
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);
+}
+function addService(){
+  const name=document.getElementById('sv-name').value.trim();const hrs=parseFloat(document.getElementById('sv-hrs').value);
+  const msg=document.getElementById('sv-msg');
+  if(!name||isNaN(hrs)||hrs<=0){msg.style.color='#e05252';msg.textContent='Name and hours required.';return;}
+  services.push({id:'s'+Date.now(),name,cat:document.getElementById('sv-cat').value,hours:hrs,notes:document.getElementById('sv-notes').value.trim()});
+  ['sv-name','sv-hrs','sv-notes'].forEach(id=>document.getElementById(id).value='');
+  msg.style.color='#4caf82';msg.textContent=`"${name}" added.`;setTimeout(()=>msg.textContent='',2500);
+  populateDropdowns();saveAll();renderSvcTable();
+}
+function editSvcHrs(id,val){const s=services.find(x=>x.id===id);if(s){s.hours=parseFloat(val);populateDropdowns();saveAll();}}
+function deleteSvc(id){services=services.filter(x=>x.id!==id);populateDropdowns();saveAll();renderSvcTable();}
+
+function setHistFilter(pri){histFilter=pri;document.querySelectorAll('#hist-filters .fpill').forEach(el=>el.classList.toggle('active',el.dataset.pri===pri));renderHistory();}
+function renderHistory(){
+  const q=(document.getElementById('hist-search')?.value||'').trim().toLowerCase();
+  let filtered=[...history].reverse();
+  if(histFilter!=='All')filtered=filtered.filter(j=>j.priority===histFilter);
+  if(q)filtered=filtered.filter(j=>j.customer.toLowerCase().includes(q)||j.vehicle.toLowerCase().includes(q)||j.service.toLowerCase().includes(q)||String(j.id).includes(q));
+  document.getElementById('hist-meta').textContent=`${filtered.length} of ${history.length} completed`;
+  const tb=document.getElementById('hist-body');tb.innerHTML='';
+  if(!filtered.length){tb.innerHTML=`<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:1.5rem">${history.length?'No matches.':'No completed jobs yet.'}</td></tr>`;return;}
+  filtered.forEach(j=>{
+    const dt=j.completedAt?new Date(j.completedAt).toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'}):'—';
+    const mn=mechName(j.mechanic);const tr=document.createElement('tr');
+    tr.innerHTML=`<td>#${j.id}</td><td>${hl(j.customer,q)}</td><td>${hl(j.vehicle,q)}</td>
+      <td>${hl(j.service,q)}</td><td style="color:var(--text2)">${mn||'—'}</td>
+      <td>${j.hours}h</td><td>${j.hoist}</td>
+      <td><span class="pill ${j.priority==='High'?'pgo':'pg'}">${j.priority}</span></td><td>${dt}</td>`;
+    tb.appendChild(tr);
+  });
+}
+function clearHistory(){if(confirm('Clear all job history?')){history=[];saveAll();renderHistory();}}
+
+function calPrev(){calMonth--;if(calMonth<0){calMonth=11;calYear--;}renderCalendar();}
+function calNext(){calMonth++;if(calMonth>11){calMonth=0;calYear++;}renderCalendar();}
+function allJobsOnDate(key){return[...jobs,...history].filter(j=>{const jd=j.jobDate;const ts=j.completedAt||j.ts;return jd===key||(ts&&dateKey(new Date(ts))===key);});}
+function renderCalendar(){
+  document.getElementById('cal-month-label').textContent=`${MONTHS[calMonth]} ${calYear}`;
+  const grid=document.getElementById('cal-grid');grid.innerHTML='';
+  DAYS_SHORT.forEach(d=>{const el=document.createElement('div');el.className='cal-dlbl';el.textContent=d;grid.appendChild(el);});
+  const first=new Date(calYear,calMonth,1).getDay();const dim=new Date(calYear,calMonth+1,0).getDate();
+  const dip=new Date(calYear,calMonth,0).getDate();const today=todayKey();
+  for(let i=0;i<first;i++){const d=document.createElement('div');d.className='cal-day other-month';d.textContent=dip-first+1+i;grid.appendChild(d);}
+  for(let d=1;d<=dim;d++){
+    const date=new Date(calYear,calMonth,d);const key=dateKey(date);const dj=allJobsOnDate(key);
+    const el=document.createElement('div');
+    el.className='cal-day'+(dj.length?' has-jobs':'')+(key===today?' today':'')+(key===selectedDate?' selected':'');
+    el.textContent=d;el.onclick=()=>selectDay(key,date);grid.appendChild(el);
+  }
+  const rem=(7-((first+dim)%7))%7;
+  for(let i=1;i<=rem;i++){const d=document.createElement('div');d.className='cal-day other-month';d.textContent=i;grid.appendChild(d);}
+  if(selectedDate)loadDayDetail(selectedDate);
+  const na=document.getElementById('daily-note-area');if(na&&selectedDate)na.value=dayNotes[selectedDate]||'';
+}
+function selectDay(key,date){selectedDate=key;renderCalendar();loadDayDetail(key,date);const na=document.getElementById('daily-note-area');if(na)na.value=dayNotes[key]||'';}
+function loadDayDetail(key,date){
+  const detail=document.getElementById('cal-detail');
+  const d=date||new Date(key);
+  const label=d.toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  const dj=allJobsOnDate(key);const active=dj.filter(j=>j.status!=='Done');const done=dj.filter(j=>j.status==='Done');
+  let html=`<div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px">${label}</div>
+    <div style="font-size:10px;color:var(--text3);margin-bottom:12px">${dj.length?dj.length+' job'+(dj.length>1?'s':''):'No jobs'}</div>`;
+  if(active.length){html+=`<div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px">Active</div>`;
+    active.forEach(j=>{html+=`<div class="cal-job-row"><div class="cal-job-svc">${j.service}</div><div class="cal-job-meta">${j.customer} · ${j.vehicle} · ${j.hoist} · ${j.hours}h${mechName(j.mechanic)?' · '+mechName(j.mechanic):''}</div></div>`;});}
+  if(done.length){html+=`<div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px;margin-top:${active.length?'12px':'0'}">Completed</div>`;
+    done.forEach(j=>{html+=`<div class="cal-job-row" style="opacity:.7"><div class="cal-job-svc" style="color:var(--green)">${j.service} ✓</div><div class="cal-job-meta">${j.customer} · ${j.vehicle}</div></div>`;});}
+  if(!dj.length)html+=`<div class="cal-empty">No jobs recorded.</div>`;
+  detail.innerHTML=html;
+}
+function saveDayNote(){if(!selectedDate)return;dayNotes[selectedDate]=document.getElementById('daily-note-area').value;saveAll();}
+
+function renderNotifications(){
+  const list=document.getElementById('notif-list');
+  const wp=jobs.filter(j=>j.phone&&j.phone.trim()&&j.status!=='Done');
+  if(!wp.length){list.innerHTML=`<div class="empty-state">No active jobs with phone numbers.</div>`;return;}
+  list.innerHTML='';
+  wp.forEach(j=>{
+    const msg=`Hi ${j.customer}! Your ${j.vehicle} is scheduled at Ambvag Motorsports for ${j.service} on ${j.jobDate}.\nDrop-off: ${SLOT_LABELS[HOUR_SLOTS.indexOf(j.dropoff)]||'9am'} · Est. duration: ${j.hours}h.\nQuestions? Just reply. See you soon!`;
+    const box=document.createElement('div');box.className='notif-card';
+    box.innerHTML=`<div class="ntop"><div><div class="nname">${j.customer}</div><div class="nphone">${j.phone} · ${j.vehicle}</div></div><span class="pill ${j.priority==='High'?'pgo':'pg'}">${j.priority}</span></div>
+      <div class="nmsg">${msg}</div>
+      <div class="nbtns"><button class="nbtn" onclick="copyMsg(this,'${encodeURIComponent(msg)}')">Copy</button><a href="sms:${j.phone}?body=${encodeURIComponent(msg)}" style="text-decoration:none"><button class="nbtn">Open in Messages</button></a></div>`;
+    list.appendChild(box);
+  });
+}
+function copyMsg(btn,enc){navigator.clipboard.writeText(decodeURIComponent(enc)).then(()=>{btn.textContent='Copied!';setTimeout(()=>btn.textContent='Copy',2000);});}
+
+function openEdit(id){
+  editingId=id;const j=jobs.find(x=>x.id===id);if(!j)return;
+  populateDropdowns();
+  document.getElementById('e-cust').value=j.customer;document.getElementById('e-veh').value=j.vehicle;
+  document.getElementById('e-pri').value=j.priority;document.getElementById('e-hoist').value=j.hoist;
+  document.getElementById('e-status').value=j.status;document.getElementById('e-phone').value=j.phone||'';
+  document.getElementById('e-notes').value=j.notes||'';document.getElementById('e-wait').value=j.wait||'leaving';
+  document.getElementById('e-date').value=j.jobDate||todayKey();document.getElementById('e-dropoff').value=j.dropoff||9;
+  document.getElementById('e-mech').value=j.mechanic||'';
+  const sel=document.getElementById('e-svc');const match=services.find(s=>s.name===j.service);if(match)sel.value=match.id;
+  document.getElementById('edit-modal').classList.add('open');
+}
+function closeModal(id){document.getElementById(id).classList.remove('open');editingId=null;editingVehId=null;}
+function saveEdit(){
+  const j=jobs.find(x=>x.id===editingId);if(!j)return;
+  const svcId=document.getElementById('e-svc').value;const svc=services.find(x=>x.id===svcId);if(svc){j.service=svc.name;j.hours=svc.hours;}
+  j.customer=document.getElementById('e-cust').value;j.vehicle=document.getElementById('e-veh').value;
+  j.priority=document.getElementById('e-pri').value;j.hoist=document.getElementById('e-hoist').value;
+  j.phone=document.getElementById('e-phone').value;j.notes=document.getElementById('e-notes').value;
+  j.wait=document.getElementById('e-wait').value;j.jobDate=document.getElementById('e-date').value;
+  j.dropoff=parseInt(document.getElementById('e-dropoff').value);j.mechanic=document.getElementById('e-mech').value||'';
+  const ns=document.getElementById('e-status').value;
+  if(ns==='Done'&&j.status!=='Done'){j.completedAt=Date.now();history.push({...j,status:'Done'});jobs=jobs.filter(x=>x.id!==j.id);}
+  else j.status=ns;
+  closeModal('edit-modal');saveAll();renderBoard();
+}
+function markDone(id){const j=jobs.find(x=>x.id===id);if(!j)return;j.completedAt=Date.now();j.status='Done';history.push({...j});jobs=jobs.filter(x=>x.id!==id);saveAll();renderBoard();}
+function delJob(id){jobs=jobs.filter(x=>x.id!==id);saveAll();renderBoard();}
+function addJob(){
+  const cust=document.getElementById('f-cust').value.trim();const phone=document.getElementById('f-phone').value.trim();
+  const veh=document.getElementById('f-veh').value.trim();const svcId=document.getElementById('f-svc').value;
+  const mechId=document.getElementById('f-mech').value;const jobDate=document.getElementById('f-date').value;
+  const notes=document.getElementById('f-notes').value.trim();const msg=document.getElementById('add-msg');
+  const checks=[{id:'f-cust',val:cust},{id:'f-phone',val:phone},{id:'f-veh-search',val:veh},{id:'f-svc',val:svcId},{id:'f-mech',val:mechId},{id:'f-date',val:jobDate},{id:'f-notes',val:notes}];
+  let ok=true;
+  checks.forEach(f=>{const el=document.getElementById(f.id);if(el)el.classList.toggle('err',!f.val);if(!f.val)ok=false;});
+  if(!ok){msg.style.color='#e05252';msg.textContent='All fields are required.';return;}
+  const svc=services.find(x=>x.id===svcId);
+  const dropoff=parseInt(document.getElementById('f-dropoff').value)||9;
+  const pref=document.getElementById('f-hoist').value;
+  const hoist=pref==='Auto'?autoAssign(svc.hours,jobDate):pref;
+  jobs.push({id:nextId++,customer:cust,vehicle:veh,service:svc.name,hours:svc.hours,dropoff,priority:document.getElementById('f-pri').value,hoist,status:'Booked',phone,notes,wait:document.getElementById('f-wait').value,mechanic:mechId,jobDate,ts:Date.now(),carriedFrom:null});
+  ['f-cust','f-phone','f-veh-search','f-veh','f-notes'].forEach(id=>{const el=document.getElementById(id);if(el){el.value='';el.classList.remove('err');}});
+  ['f-svc','f-mech'].forEach(id=>{const el=document.getElementById(id);if(el){el.value='';el.classList.remove('err');}});
+  document.getElementById('veh-preview').style.display='none';selectedVehId=null;
+  msg.style.color='#4caf82';msg.textContent=`Added to ${hoist} on ${jobDate}.`;
+  saveAll();setTimeout(()=>msg.textContent='',3500);
+}
+
+load();
+</script>
+</body>
+</html>
